@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-wsm-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WSM — Wave Simulation Model</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css?v=15">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.162.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.162.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="wsm-header">
+    <div class="wsm-brand">
+      <div class="wsm-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="22" height="22">
+          <path d="M3 20c3-4 6-4 9 0s6 4 9 0 5-4 8 0" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="square"/>
+          <path d="M3 13c3-4 6-4 9 0s6 4 9 0 5-4 8 0" fill="none" stroke="#d0e2ff" stroke-width="2.0" stroke-linecap="square"/>
+        </svg>
+      </div>
+      <div>
+        <div class="wsm-brand-title">WSM — Wave Simulation Model <span class="wsm-tag-beta">v1.0 • 3D</span></div>
+        <div class="wsm-brand-sub">Simulador Interativo de Ondas, Estruturas de Contenção Costeira e Transporte Sedimentar</div>
+      </div>
+    </div>
+    <div class="wsm-header-actions">
+      <button type="button" class="btn btn-ghost" id="btnOpenTheory">Base Física &amp; Limitações</button>
+      <button type="button" class="btn btn-ghost" id="btnToggleWsmTheme" title="Alternar tema Claro / Escuro">Tema Claro</button>
+    </div>
+  </header>
+
+  <div class="wsm-disclaimer-strip" role="note">
+    <span><strong>Aviso Técnico (Modelo Paramétrico / Conceitual):</strong> Onda linear (Airy), galgamento (EurOtop 2018), perfil de Dean, solapamento frontal e deriva CERC são estimativas paramétricas para estudo e comparação preliminar — não substituem ensaio físico em canal nem modelagem executiva (XBeach / Delft3D).</span>
+  </div>
+
+  <div class="wsm-workspace">
+    <!-- Left Control Panel -->
+    <aside class="wsm-sidebar" aria-label="Controles da Simulação">
+      <!-- 1. Coastal Defense Structure -->
+      <section class="panel-block">
+        <h2 class="panel-block-title">1. Estrutura de Contenção Costeira</h2>
+        <div class="ctrl-row">
+          <select id="selStructure" class="wsm-select" aria-label="Tipo de Estrutura"></select>
+        </div>
+        <p class="struct-desc" id="structDesc"></p>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngCrest">Cota de Coroamento (z<sub>coroa</sub>)</label>
+            <span class="ctrl-val" id="valCrest">4.00 m</span>
+          </div>
+          <input type="range" id="rngCrest" min="-1.0" max="5.0" step="0.1" value="4.0">
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngPorosity">Permeabilidade / Porosidade (P)</label>
+            <span class="ctrl-val" id="valPorosity">42%</span>
+          </div>
+          <input type="range" id="rngPorosity" min="0" max="0.60" step="0.02" value="0.42">
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngSlopeCot">Inclinação do Talude (cot α)</label>
+            <span class="ctrl-val" id="valSlopeCot">1.5 : 1</span>
+          </div>
+          <input type="range" id="rngSlopeCot" min="0.0" max="3.0" step="0.1" value="1.5">
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngRockMass">Massa da Rocha (W<sub>50</sub>)</label>
+            <span class="ctrl-val" id="valRockMass">2.0 t (Dn50 0.91 m)</span>
+          </div>
+          <input type="range" id="rngRockMass" min="0.2" max="8.0" step="0.1" value="2.0">
+        </div>
+      </section>
+
+      <!-- 2. Wave & Tide Parameters -->
+      <section class="panel-block">
+        <h2 class="panel-block-title">2. Onda, Maré &amp; Sedimento</h2>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngHs">Altura Significativa ao Largo (H<sub>s</sub>)</label>
+            <span class="ctrl-val" id="valHs">2.10 m</span>
+          </div>
+          <input type="range" id="rngHs" min="0.3" max="4.5" step="0.01" value="2.10">
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngTp">Período de Pico (T<sub>p</sub>)</label>
+            <span class="ctrl-val" id="valTp">9.5 s</span>
+          </div>
+          <input type="range" id="rngTp" min="4.0" max="18.0" step="0.1" value="9.5">
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngTheta">Ângulo de Incidência (θ<sub>0</sub>)</label>
+            <span class="ctrl-val" id="valTheta">22°</span>
+          </div>
+          <input type="range" id="rngTheta" min="-45" max="45" step="1" value="22">
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngSwl">Nível da Maré (Nível d'Água)</label>
+            <span class="ctrl-val" id="valSwl">1.80 m</span>
+          </div>
+          <input type="range" id="rngSwl" min="-0.2" max="3.6" step="0.05" value="1.80">
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngDepth">Profundidade ao Largo (h)</label>
+            <span class="ctrl-val" id="valDepth">8.0 m</span>
+          </div>
+          <input type="range" id="rngDepth" min="3.0" max="18.0" step="0.5" value="8.0">
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngBeachSlope">Declividade da Praia (tan β)</label>
+            <span class="ctrl-val" id="valBeachSlope">0.055</span>
+          </div>
+          <input type="range" id="rngBeachSlope" min="0.015" max="0.150" step="0.005" value="0.055">
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngD50">Diâmetro Mediano do Grão (D<sub>50</sub>)</label>
+            <span class="ctrl-val" id="valD50">0.28 mm</span>
+          </div>
+          <input type="range" id="rngD50" min="0.12" max="1.20" step="0.02" value="0.28">
+        </div>
+      </section>
+
+      <!-- 3. Optional Read-Only SPAC Integration -->
+      <section class="panel-block">
+        <h2 class="panel-block-title">3. Cenários Reais SPAC (Somente Leitura)</h2>
+        <div class="ctrl-row">
+          <select id="selSpacPreset" class="wsm-select" aria-label="Cenário pré-definido do SPAC"></select>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="btnApplySpacPreset">Carregar Cenário SPAC</button>
+
+        <div class="wsm-grid-2" style="margin-top:8px">
+          <select id="selSpacLivePort" class="wsm-select" aria-label="Porto SPAC">
+            <option value="natal">Natal (RN)</option>
+            <option value="areia_branca">Areia Branca (RN)</option>
+            <option value="recife">Recife (PE)</option>
+          </select>
+          <input type="date" id="inpSpacLiveDate" class="wsm-input" value="2026-07-18" min="2026-01-01" max="2026-12-11" aria-label="Data SPAC 2026">
+        </div>
+        <button type="button" class="btn btn-outline btn-block" id="btnLoadSpacLiveDate" style="margin-top:6px">Ler Dia Real (DHN + WW3)</button>
+        <div class="wsm-status-note" id="spacLoadStatus">Leitura isolada de <code>sistema_controle_mares/data/</code> sem alterar o SPAC.</div>
+      </section>
+
+      <!-- 4. CEM / Young & Verhagen Wind Reference -->
+      <section class="panel-block">
+        <h2 class="panel-block-title">4. Referência de Vento (CEM / Young &amp; Verhagen)</h2>
+        <div class="wsm-grid-2">
+          <div class="ctrl-row">
+            <label class="ctrl-label-line" for="inpWindKmh">Vento U<sub>10</sub> (km/h)</label>
+            <input type="number" id="inpWindKmh" class="wsm-input mono" value="45" min="10" max="140" step="1">
+          </div>
+          <div class="ctrl-row">
+            <label class="ctrl-label-line" for="inpFetchKm">Pista de Vento (km)</label>
+            <input type="number" id="inpFetchKm" class="wsm-input mono" value="120" min="5" max="1000" step="5">
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-block" id="btnApplyWindGrowth" style="margin-top:6px">Estimar &amp; Aplicar H<sub>s</sub> / T<sub>p</sub></button>
+        <div class="wsm-status-note mono" id="windGrowthOut"></div>
+      </section>
+
+      <!-- 5. Multi-Year Temporal Evolution Controls -->
+      <section class="panel-block">
+        <h2 class="panel-block-title">5. Análise Temporal (Erosão × Acreção)</h2>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngTempLen">Comprimento da Obra (L<sub>s</sub>)</label>
+            <span class="ctrl-val" id="valTempLen">100 m</span>
+          </div>
+          <input type="range" id="rngTempLen" min="40" max="200" step="10" value="100">
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngTempBgTrend">Tendência Regional de Fundo</label>
+            <span class="ctrl-val" id="valTempBgTrend">0.0 m/ano</span>
+          </div>
+          <input type="range" id="rngTempBgTrend" min="-3.0" max="3.0" step="0.1" value="0.0">
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-label-line">
+            <label for="rngTempSlr">Elevação do Nível do Mar (Bruun)</label>
+            <span class="ctrl-val" id="valTempSlr">3.2 mm/ano</span>
+          </div>
+          <input type="range" id="rngTempSlr" min="0.0" max="8.0" step="0.2" value="3.2">
+        </div>
+
+        <label class="wsm-check-inline" style="padding:2px 0" title="Oscilação anual entre inverno mais energético e verão mais calmo">
+          <input type="checkbox" id="chkTempSeason" checked>
+          <span>Modulação Sazonal (Inverno × Verão)</span>
+        </label>
+      </section>
+    </aside>
+
+    <!-- Right 3D Flume Stage + Telemetry -->
+    <main class="wsm-stage-col">
+      <div class="wsm-cam-toolbar">
+        <div class="wsm-cam-group" role="group" aria-label="Modos de Câmera">
+          <button type="button" class="btn btn-cam active" data-cam="orbit">3D Livre (Órbita)</button>
+          <button type="button" class="btn btn-cam" data-cam="section">Corte Transversal</button>
+          <button type="button" class="btn btn-cam" data-cam="plan">Corte Longitudinal / Planta</button>
+          <button type="button" class="btn btn-cam" data-cam="runup2d">Perfil 2D (CE-Tools)</button>
+          <button type="button" class="btn btn-cam" data-cam="temporal">Evolução Temporal (Anos)</button>
+        </div>
+        <div class="wsm-cam-group">
+          <div class="wsm-2d-controls" id="runup2dControls" style="display:none">
+            <button type="button" class="btn btn-outline" id="btn2dZoomOut" title="Diminuir zoom">−</button>
+            <button type="button" class="btn btn-outline" id="btn2dZoomIn" title="Aumentar zoom">+</button>
+            <button type="button" class="btn btn-outline" id="btn2dZoomReset" title="Redefinir vista">Redefinir</button>
+            <label class="wsm-check-inline" title="Mostrar encontro da onda incidente com o refluxo (retorno na praia)">
+              <input type="checkbox" id="chk2dBackwash" checked>
+              <span>Onda × Refluxo</span>
+            </label>
+          </div>
+          <button type="button" class="btn btn-outline" id="btnPauseSim">⏸ Pausar Onda</button>
+          <button type="button" class="btn btn-outline" id="btnResetDefaults">↺ Padrão</button>
+        </div>
+      </div>
+
+      <!-- Unified Global Timeline & Verdict Bar (synced across ALL 5 views!) -->
+      <div class="wsm-verdict-bar" id="temporalVerdictBar">
+        <div class="wsm-temp-controls" id="temporalControls">
+          <select id="selTempYears" class="wsm-select wsm-select-compact" aria-label="Horizonte em anos">
+            <option value="1">1 ano</option>
+            <option value="2">2 anos</option>
+            <option value="5" selected>5 anos</option>
+            <option value="10">10 anos</option>
+          </select>
+          <button type="button" class="btn btn-primary" id="btnTempPlay" title="Animar evolução ao longo dos anos em qualquer vista">▶ Animar Anos</button>
+          <input type="range" id="rngTempMonth" min="0" max="60" step="1" value="60" class="wsm-temp-slider" aria-label="Linha do tempo em meses">
+          <span class="mono wsm-temp-year-lbl" id="valTempYear">Ano 5.0</span>
+          <button type="button" class="btn btn-outline" id="btnExportTempCsv" title="Exportar série temporal em CSV">⬇ CSV</button>
+        </div>
+        <span class="wsm-verdict-badge" id="temporalVerdictBadge">Equilíbrio</span>
+        <span class="wsm-verdict-detail" id="temporalVerdictDetail">—</span>
+        <span class="mono wsm-verdict-meta" id="temporalVerdictMeta">—</span>
+      </div>
+
+      <div class="wsm-canvas-wrap">
+        <div id="tankCanvasContainer" aria-label="Simulação 3D do Canal de Ondas"></div>
+        <div id="runup2dContainer" aria-label="Perfil 2D Contínuo de Onda, Espraiamento e Refluxo" style="display:none"></div>
+        <div id="temporalContainer" aria-label="Evolução Temporal da Linha de Costa ao Longo dos Anos" style="display:none"></div>
+
+        <!-- Live Cross-Section / Plan HUD Overlay -->
+        <div class="wsm-hud-overlay" id="hudOverlay">
+          <div class="wsm-hud-title" id="hudModeTitle">Câmera: 3D Livre</div>
+          <div class="wsm-hud-row"><span><i class="hud-dot dot-swl"></i>Nível da Maré:</span><strong class="mono" id="hudSwl">—</strong></div>
+          <div class="wsm-hud-row"><span><i class="hud-dot dot-crest"></i>Borda Livre (R<sub>c</sub>):</span><strong class="mono" id="hudRc">—</strong></div>
+          <div class="wsm-hud-row"><span><i class="hud-dot dot-runup"></i>Espraiamento (R<sub>2%</sub>):</span><strong class="mono" id="hudR2">—</strong></div>
+          <div class="wsm-hud-row"><span><i class="hud-dot dot-scour"></i>Solapamento:</span><strong class="mono" id="hudScour">—</strong></div>
+          <div class="wsm-hud-row"><span>Deriva CERC (Q<sub>l</sub>):</span><strong class="mono" id="hudDrift">—</strong></div>
+        </div>
+
+        <div class="wsm-hazard-pill seguro" id="hudHazardPill">Galgamento: Seguro</div>
+      </div>
+
+      <!-- Bottom Telemetry KPI Strip -->
+      <section class="wsm-telemetry-bar" aria-label="Telemetria Hidrodinâmica e Sedimentar">
+        <div class="tele-card accent-blue">
+          <div class="tele-lbl">Onda &amp; Arrebentação</div>
+          <div class="tele-val" id="kpiWave">—</div>
+          <div class="tele-sub" id="kpiWaveSub">—</div>
+        </div>
+        <div class="tele-card accent-teal">
+          <div class="tele-lbl">Iribarren &amp; Quebra</div>
+          <div class="tele-val" id="kpiIribarren">—</div>
+          <div class="tele-sub" id="kpiIribarrenSub">—</div>
+        </div>
+        <div class="tele-card accent-blue">
+          <div class="tele-lbl">Reflexão (K<sub>r</sub>) / Transm. (K<sub>t</sub>)</div>
+          <div class="tele-val" id="kpiKrKt">—</div>
+          <div class="tele-sub" id="kpiKrKtSub">—</div>
+        </div>
+        <div class="tele-card accent-red">
+          <div class="tele-lbl">Espraiamento R<sub>2%</sub> / Galgamento q</div>
+          <div class="tele-val" id="kpiOvertop">—</div>
+          <div class="tele-sub" id="kpiOvertopSub">—</div>
+        </div>
+        <div class="tele-card accent-amber">
+          <div class="tele-lbl">Evolução &amp; Solapamento (Ano t)</div>
+          <div class="tele-val" id="kpiScour">—</div>
+          <div class="tele-sub" id="kpiScourSub">—</div>
+        </div>
+        <div class="tele-card accent-teal">
+          <div class="tele-lbl">Deriva Litorânea (CERC)</div>
+          <div class="tele-val" id="kpiCerc">—</div>
+          <div class="tele-sub" id="kpiCercSub">—</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Base Física & Limitações -->
+  <div class="wsm-modal-backdrop" id="theoryModal" aria-hidden="true">
+    <div class="wsm-modal" role="dialog" aria-modal="true" aria-labelledby="theoryModalTitle">
+      <div class="wsm-modal-head">
+        <h2 id="theoryModalTitle">WSM — Base Física, Formulações e Limitações</h2>
+        <button type="button" class="btn btn-outline" id="btnCloseTheory">✕ Fechar</button>
+      </div>
+      <div class="wsm-modal-body">
+        <p><strong>Caráter Conceitual e Educacional:</strong> O <strong>WSM (Wave Simulation Model)</strong> combina formulações clássicas de engenharia costeira com visualização 3D em tempo real para estudo, comunicação técnica e comparação preliminar entre alternativas de proteção costeira. Os resultados <strong>não substituem</strong> ensaios físicos em canal de ondas nem modelagem numérica executiva (XBeach, Delft3D, SWASH, OpenFOAM).</p>
+        <h3>1. Hidrodinâmica de Ondas (waveEngine3d.js)</h3>
+        <ul>
+          <li><strong>Dispersão Linear (Airy):</strong> $\omega^2 = g k \tanh(k h)$ resolvida por bisseção para obter $L, C, C_g$ e regime de águas.</li>
+          <li><strong>Transformação Costeira:</strong> empinamento ($K_s$), refração de Snell ($K_r$), quebra limitada por profundidade ($H_b = 0{,}78 d_b$) e número de Iribarren $\xi_0$.</li>
+          <li><strong>Crescimento pelo Vento:</strong> referência paramétrica de águas finitas (Young &amp; Verhagen 1996 / CEM).</li>
+        </ul>
+        <h3>2. Estruturas de Contenção (defenseEngine.js — EurOtop 2018)</h3>
+        <ul>
+          <li>Avalia borda livre $R_c = z_{\text{coroa}} - \text{NA}$ (nível da maré), rugosidade efetiva $\gamma_f$, porosidade $P$, obliquidade $\gamma_\beta$, reflexão $K_r$, transmissão $K_t$ (quebra-mar submerso/emerso), espraiamento $R_{2\%}$ e vazão média de galgamento $q$ em L/(s·m).</li>
+          <li><strong>Estabilidade da Armadura (Hudson 1959 &amp; Van der Meer 1988):</strong> calcula $D_{n50} = (W_{50}/\rho_r)^{1/3}$, acopla $D_{n50}$ à permeabilidade nocional $P_{\text{VdM}}$ ($0{,}10$–$0{,}60$) e avalia a altura limite estável $H_{\text{VdM}}$ (incluindo período $T_p$, $P$ e $N=3000$ ondas) em conjunto com Hudson ($K_D=2{,}0$).</li>
+          <li>Muro recurvo (defletor de onda) aplica fator redutor de deflexão sobre a parede vertical simples.</li>
+        </ul>
+        <h3>3. Transporte de Sedimentos (sedimentEngine.js — Paramétrico)</h3>
+        <ul>
+          <li><strong>Perfil de Equilíbrio de Dean:</strong> $h(x) = A(D_{50}) x^{2/3}$ com velocidade de decantação de Ferguson &amp; Church (2004).</li>
+          <li><strong>Erosão &amp; Solapamento:</strong> escalonamento conceitual pelo número de Dean $\Omega$, reflexão $K_r$ e permeabilidade $P$.</li>
+          <li><strong>Deriva Litorânea (CERC):</strong> transporte potencial longitudinal proporcional a $H_b^{5/2} \sin(2\alpha_b)$.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Physics Engines (UMD) + Optional SPAC Read-only Loader -->
+  <script src="js/waveEngine3d.js?v=17"></script>
+  <script src="js/defenseEngine.js?v=22"></script>
+  <script src="js/sedimentEngine.js?v=17"></script>
+  <script src="js/temporalEngine.js?v=21"></script>
+  <script src="js/spacScenarioLoader.js?v=17"></script>
+  <script type="module" src="js/app.js?v=22"></script>
+</body>
+</html>
